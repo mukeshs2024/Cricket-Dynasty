@@ -125,3 +125,27 @@ export function readInvite(hash,boards){
   }
   return {g,host:unpack(a),reply:b===null?null:unpack(b)}
 }
+
+// Explore only one legal decision, preserving the original challenge limit.
+export function review(g,team){
+ const before=score(g,team).total
+ let best=null
+ const name=id=>g.board.players.find(p=>p.id===id).name
+ function consider(candidate,change){
+   if(!valid(g,candidate))return
+   const gain=score(g,candidate).total-before
+   if(gain>(best?.gain||0))best={gain,change}
+ }
+ for(const p of g.board.players){
+   if(team.ids.includes(p.id)){
+     if(p.id!==team.c)consider({...team,c:p.id},'Make '+p.name+' captain')
+     continue
+   }
+   for(const old of team.ids){
+     const ids=team.ids.map(id=>id===old?p.id:id)
+     const transfer=old===team.c
+     consider({ids,c:transfer?p.id:team.c},'Swap '+name(old)+' for '+p.name+(transfer?' and transfer the C':''))
+   }
+ }
+ return best
+}

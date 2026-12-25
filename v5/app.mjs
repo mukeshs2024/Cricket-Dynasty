@@ -1,5 +1,5 @@
 import {calendar,playable,featured,bigbash} from './calendar.mjs'
-import {dayNumber,rules,score,valid,reason,swaps,breakdown,invite,readInvite,fingerprint} from './game.mjs'
+import {dayNumber,rules,score,review,valid,reason,swaps,breakdown,invite,readInvite,fingerprint} from './game.mjs'
 const $=id=>document.getElementById(id)
 const main=$('main')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -21,7 +21,7 @@ const source=b=>[b.source,...b.refs||[]].filter(Boolean).map((s,i)=>link(s,i?'Sq
 function card(b){
  return `<article class="card"><div class="row"><small>${esc(b.label)}</small><span>${b.archive?'REPLAY':fmt(b.start)}</span></div>
  ${b.teams.map((name,i)=>`<div class="side">${badge(b.colors[i],b.codes[i])}${esc(name)}</div>`).join('')}
- <p>${esc(b.venue)} · ${b.archive?'Real scorecard':b.note.split(' • ')[0]}</p>
+ <p>${esc(b.venue)} · ${b.archive?'Real scorecard':b.note.split(' • ')[0]==='Australia XI'?'AUS XI + NZ squad':esc(b.note.split(' • ')[0])}</p>
  <div class="row">${btn('three:'+b.id,'3 swaps ↗','secondary')+btn('open:'+b.id,'Build XI →','plain')}</div></article>`
 }
 function liveFeed(){
@@ -31,9 +31,9 @@ function liveFeed(){
  `<p>${feed.state==='curated'?'Calendar & squad challenges only.':'Match feed unavailable.'} Live scores are off. ${link(bigbash,'BBL match centre')}</p>`
 }
 function home(){
- tab('home');today=dayNumber();const b=featured(today)
- const next=playable.filter(f=>!f.archive&&day(f)>=today).sort((a,b)=>day(a)-day(b))
- const games=[...new Set([next[0],next.find(x=>x.id.startsWith('bbl')),next.find(x=>x.id==='pune'),...playable].filter(Boolean))].slice(0,2)
+ g=null;tab('home');today=dayNumber();const b=featured(today)
+ const next=playable.filter(f=>!f.archive&&day(f)+(f.format==='Test'?4:0)>=today).sort((a,b)=>day(a)-day(b))
+ const games=[...new Set([next.find(x=>!x.id.startsWith('bbl')),next.find(x=>x.id.startsWith('bbl')),next[0],...playable].filter(Boolean))].slice(0,2)
  games.push(find('final23'))
  main.innerHTML=`<section class="hero"><div class="eyebrow"><i></i> DAILY XI &nbsp; / &nbsp; ${fmt(Date.now())} &nbsp; • &nbsp; ${b.codes.join(' v ')}</div>
  <h1>THREE SWAPS.<br><em>BEAT THE XI.</em></h1>
@@ -74,7 +74,7 @@ function draft(){
   <button data-do="${inXI?'drop':'add'}:${p.id}" ${!inXI&&blocked?'disabled':''}>
   ${badge(b.colors[p.team],b.codes[p.team])}<span>${esc(p.name)}<small>${esc(p.role)} · ${esc(b.codes[p.team])}</small></span>
   <strong>${inXI?cut===p.id?'Undo':limited?'⇄':'−':'+'}</strong></button>
-  ${inXI?btn('cap:'+p.id,'C','cap '+(team.c===p.id?'active':'')):''}</div>`
+  ${inXI?btn('cap:'+p.id,'C','cap '+(team.c===p.id?'active':'')).replace('<button ', '<button aria-label="Make '+esc(p.name)+' captain" aria-pressed="'+(team.c===p.id)+'" '):''}</div>`
  }
  const incoming=b.players.filter(p=>!ids.includes(p.id)&&(role==='All'||p.role.startsWith(role)))
  main.innerHTML=`<div class="row section"><h2>${b.codes.map(esc).join(' v ')}</h2>${btn('reset','Reset XI','plain')}</div>
@@ -92,12 +92,17 @@ function draft(){
  ${incoming.map(p=>player(p,false)).join('')||'<p>No players in this role.</p>'}</section></div>
  <div class="lock"><div><small>${limited?n+'/3 swaps':ids.length+'/11 picked'} · ${rival?'Friend XI':'House XI'}</small><b>${message}</b></div>${btn('lock','Lock XI →','primary',!valid(g,team))}</div>`
 }
+function figures(b,label){
+ const p=b.players.find(p=>p.name===label)
+ return p?'<small class="figures">'+p.runs+' runs · '+p.wickets+' wkts</small>':''
+}
 function result(save=true){
  tab('result')
  const opponent=rival||g.house,b=g.board
  const {a,b:other,rows}=breakdown(g,team,opponent)
  const delta=a-other,verdict=delta===0?'Level scores':(delta>0?'You lead by ':'Behind by ')+Math.abs(delta)
  const rivalName=rival?'Friend':'House'
+ const tip=review(g,team)
  const diff=rows.find(r=>r.delta!==0)
  const lineup=t=>t.ids.map(id=>esc(b.players.find(p=>p.id===id).name)+(id===t.c?' (C)':'')).join(', ')
  if(save){
@@ -112,7 +117,8 @@ function result(save=true){
  <div class="actions">${btn('share',rival?'Send result back ↗':'Challenge a friend ↗','primary')+btn('retry','Edit XI','outline')+btn('pass','Pass device','outline')}</div></section>
  <section class="brief">${g.cards?'1 per run · 20 per wicket · captain ×2':'Captain answer · <b>'+esc(g.answer)+'</b> · '+esc(g.question)}
  <p>${b.provider?'Live scores may change for both XIs. ':''}${source(b)}</p>
- <table><thead><tr><th>${g.cards?'Player':'Target'}</th><th>You</th><th>${rivalName}</th><th>Gap</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.you}</td><td>${r.rival}</td><td class="${r.delta>0?'met':''}">${r.delta>0?'+':''}${r.delta}</td></tr>`).join('')}</tbody></table>
+ <div class="tip"><small>One change</small><br>${tip?esc(tip.change)+' for <b>+'+tip.gain+' points</b>.':'No single legal swap or captain change improves your score.'}</div>
+ <table><thead><tr><th>${g.cards?'Player':'Target'}</th><th>You</th><th>${rivalName}</th><th>Gap</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.label)}${g.cards?figures(b,r.label):''}</td><td>${r.you}</td><td>${r.rival}</td><td class="${r.delta>0?'met':''}">${r.delta>0?'+':''}${r.delta}</td></tr>`).join('')}</tbody></table>
  <details><summary>Compare both XIs</summary><p>You · ${lineup(team)}</p><p>${rivalName} · ${lineup(opponent)}</p></details></section>`
  top()
 }
@@ -134,7 +140,7 @@ document.addEventListener('click',async e=>{
  }
  switch(action){
  case 'home':home();return
- case 'calendar':today=dayNumber();calendarView();return
+ case 'calendar':history.replaceState(null,'',location.pathname+'#fixtures');today=dayNumber();calendarView();return
  case 'record':record();return
  case 'filter':filter=param;calendarView();return
  case 'past':past=!past;calendarView();return

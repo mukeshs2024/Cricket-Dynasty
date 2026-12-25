@@ -75,3 +75,11 @@ test('provider requires two full lineups and separates multiple innings',async()
  assert.ok(!JSON.stringify(res).includes('test-only'))
  await assert.rejects(()=>fixtures('x',async()=>({ok:false})))
 })
+import {review} from './game.mjs'
+test('one-change review finds an actual improvement and never edits the saved side',()=>{
+ const g=rules(boards[2],20812,'open')
+ const team={ids:[0,1,2,3,4,5,51,57,58,59,60],c:1}
+ const copy=structuredClone(team)
+ assert.equal(review(g,team).gain,133)
+ assert.deepEqual(team,copy)
+})
