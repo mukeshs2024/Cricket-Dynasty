@@ -1,0 +1,17 @@
+name: V5 Gameplay Tests
+on:
+  push:
+    branches: [v5-rival-arena]
+    paths: ['v5/**', '.github/workflows/v5-gameplay-tests.yml']
+  pull_request:
+    paths: ['v5/**', '.github/workflows/v5-gameplay-tests.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Rival Arena and Solo tests
+        run: node --test v5/rival-arena/*.test.mjs v5/*.test.mjs
