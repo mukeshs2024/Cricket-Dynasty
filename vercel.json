@@ -1,7 +1,5 @@
 {
   "version": 2,
-  "buildCommand": "node v5/build.mjs",
-  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [

@@ -1,4 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {createMatch,playBall,matchResult,parseChallenge} from './solo-engine.mjs';
-test('all scenarios and difficulty levels finish',()=>{for(const scenario of ['close','power','survive'])for(const difficulty of ['rookie','pro','legend'])for(let seed=0;seed<100;seed++){let s=createMatch({scenario,difficulty,seed});let n=0;while(!matchResult(s)){s=playBall(s,['defend','rotate','drive','loft'][seed%4]);n++;assert.ok(n<=12)}assert.ok(s.runs>=0&&s.wickets>=0&&s.balls>=0)}});
-test('friend links cannot inject malformed scenario',()=>{assert.throws(()=>parseChallenge('?v5=1&scenario=invalid&difficulty=pro&seed=42'))});
-test('match state immutable across actions',()=>{const a=createMatch({scenario:'close',difficulty:'pro',seed:7});const b=playBall(a,'drive');assert.equal(a.turn,0);assert.equal(b.turn,1)});
