@@ -93,3 +93,20 @@ test('800 full simulations finish with legal batters and overs',()=>{
   }
  }
 })
+
+import {pool,slot} from './engine.mjs'
+test('two most expensive rival specialists fit each fixture and never play twice',()=>{
+ for(const [j,g] of games.entries())for(const i of [0,1]){
+ const options=pool(g,i).filter(p=>p.rival).sort((a,b)=>b.cost-a.cost)
+ const pair=['Batter','Bowler'].map(k=>options.find(p=>slot(p)===k))
+ const xi=best(g,i,100,pair)
+ assert.equal(check(xi),'')
+ const match=create(j,i,xi.map(p=>p.id))
+ for(const p of pair){
+ assert.ok(match.teams[i].some(q=>q.name===p.name))
+ assert.ok(!match.teams[1-i].some(q=>q.name===p.name))
+ }
+ const bats=options.filter(p=>p.type==='B')
+ if(bats.length>1)assert.match(check([...bats.slice(0,2),...xi.filter(p=>!p.rival)]),/Only one/)
+ }
+})

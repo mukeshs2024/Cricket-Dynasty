@@ -1,7 +1,11 @@
 import {games} from './data.mjs'
 export const cost=ps=>ps.reduce((a,p)=>a+p.cost,0)
+export const slot=p=>p.type==='B'?'Batter':'PS'.includes(p.type)?'Bowler':null
+export const pool=(g,i)=>g.sides[i].players.concat(g.sides[1-i].players.filter(slot).map(p=>({...p,id:p.id+100,rival:true})))
 export function check(ps,budget=100){
  if(ps.length!==11||new Set(ps.map(p=>p.id)).size!==11)return 'Pick 11 different players'
+ const guests=ps.filter(p=>p.rival)
+ if(guests.some(p=>!slot(p))||new Set(guests.map(slot)).size!==guests.length)return 'Only one rival batter and one bowler'
  if(cost(ps)>budget)return 'Over budget by '+(cost(ps)-budget)
  if(!ps.some(p=>p.type==='W'))return 'Include a keeper'
  if(ps.filter(p=>p.bowl).length<5)return 'Need 5 bowling options'
@@ -16,26 +20,43 @@ export function strength(ps,g){
  return (sum(batting,6)+sum(attack,5)+.12*sum(batting,11)+.08*sum(attack,11))/13.2
 }
 const cache=new Map()
-export function best(g,side,budget=Infinity){
- const key=[g.format,side,budget].join(':')
+const cacheKey=(g,i,budget,guests=[])=>[g.format,g.spin,g.sides[i].code,g.sides[i].players.length,budget,guests.length?g.id:'',...guests.map(p=>p.id)].join(':')
+export function best(g,side,budget=Infinity,guests=[]){
+ const key=cacheKey(g,side,budget,guests)
  if(cache.has(key))return cache.get(key)
- const pool=g.sides[side].players
+ const pool=g.sides[side].players.filter(p=>budget!==Infinity||!guests.some(r=>r.id===100+p.id))
  let top=-1,xi
- const picks=[]
- function visit(start,spent){
+ const picks=budget===Infinity?[]:[...guests]
+ // Rank once per draft. Bit masks let mobile devices evaluate XI combinations
+ // without allocating and sorting two new arrays for every candidate.
+ const all=pool.concat(picks)
+ const rank=skill=>all.map((p,i)=>({bit:1<<i,v:skill(p)})).sort((a,b)=>b.v-a.v)
+ const bats=rank(p=>p.bat),arms=rank(p=>bowling(p,g))
+ function score(order,n,mask){
+  let total=0
+  for(const item of order)if(mask&item.bit){
+   total+=item.v
+   if(!--n)break
+  }
+  return total
+ }
+ const flags=all.map(p=>[+(p.type==='W'),+!!p.bowl,+!('PS'.includes(p.type)),12*p.bat+8*bowling(p,g)])
+ function visit(start,spent,mask,wk,armsCount,batsCount,depth){
    const need=11-picks.length
    if(spent+7*need>budget)return
    if(!need){
-     if(check(picks,budget))return
-     const v=strength(picks,g)
+     if(!wk||armsCount<5||batsCount<6)return
+     const v=100*(score(bats,6,mask)+score(arms,5,mask))+depth
      if(v>top){top=v;xi=[...picks]}
      return
    }
    for(let i=start;i<=pool.length-need;i++){
-    picks.push(pool[i]);visit(i+1,spent+pool[i].cost);picks.pop()
+    const f=flags[i]
+    picks.push(pool[i]);visit(i+1,spent+pool[i].cost,mask|1<<i,wk+f[0],armsCount+f[1],batsCount+f[2],depth+f[3]);picks.pop()
    }
  }
- visit(0,0)
+ const sum=k=>flags.slice(pool.length).reduce((n,f)=>n+f[k],0)
+ visit(0,cost(picks),((1<<picks.length)-1)<<pool.length,sum(0),sum(1),sum(2),sum(3))
  if(!xi)throw Error('No eligible XI')
  xi.sort((a,b)=>b.bat-a.bat)
  cache.set(key,xi)
@@ -44,15 +65,15 @@ export function best(g,side,budget=Infinity){
 export function prime(lineups){
  lineups.forEach((sides,j)=>sides.forEach((pair,i)=>pair.forEach((ids,b)=>{
   const g=games[j]
-  cache.set([g.format,i,b?100:Infinity].join(':'),ids.map(n=>g.sides[i].players[n]))
+  cache.set(cacheKey(g,i,b?100:Infinity),ids.map(n=>g.sides[i].players[n]))
  })))
 }
 export function create(index,me,ids){
- const g=games[index],xi=ids.map(i=>g.sides[me].players[i])
+ const g=games[index],options=pool(g,me),xi=ids.map(i=>options.find(p=>p.id===i))
  if(xi.some(p=>!p)||check(xi))throw Error('Invalid XI')
  const teams=[]
- teams[me]=xi;teams[1-me]=best(g,1-me)
- return {index,me,teams,innings:[],phase:'toss'}
+ teams[me]=xi;teams[1-me]=best(g,1-me,Infinity,xi.filter(p=>p.rival))
+ return {fixture:g.id,index,me,teams,innings:[],phase:'toss'}
 }
 export function toss(m,call,rng=Math.random){
  if(m.phase!=='toss')throw Error('Toss already taken')
@@ -160,3 +181,5 @@ export function verdict(m){
  const n=chasing?10-b.w:a.runs-b.runs
  return (won?'You won':'You lost')+' by '+n+(chasing?' wicket':' run')+(n===1?'':'s')
 }
+
+

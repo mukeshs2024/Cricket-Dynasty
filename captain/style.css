@@ -80,3 +80,14 @@ dialog form{float:right;position:sticky;top:0}dialog form button{background:#243
 .tabs{gap:4px}.small button{font-size:11px;padding-inline:1px}.tabs button{border-radius:9px}.board,.panel,.budget,dialog{padding:12px}.plan{padding:8px;gap:6px}.plan .small button{font-size:11px}.plan svg{width:29%}
 .versus{gap:10px}.versus .kit{width:64px}.ball{min-width:26px;height:26px;line-height:26px}.score .kit{width:40px}.row{gap:4px}.budget .row:last-child{font-size:11px}.shots strong{font-size:21px}.team strong{min-height:47px}.team span{font-size:11px}.team .kit{width:80%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.raid{background:linear-gradient(118deg,#132c46,#1c1e39);border:1px solid #375071;border-radius:16px;padding:10px 14px;margin:12px 0}
+.raid .actions button{border:1px dashed #86adce;border-radius:10px;min-height:44px;font-size:14px;overflow-wrap:anywhere}
+.raid .actions .signed{border:1px solid var(--lime);color:var(--lime);background:#16382e}
+.raid p{font-size:12px;margin:9px 0 2px}
+.fixtureList{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fixtureList button{border-color:var(--edge);font-size:13px}
+.fixtureList .sel{background:var(--lime);color:#081120}
+.ticker{border-left:3px solid var(--lime);padding:10px 5px;background:#12213c;color:white;margin:9px 0}
+@media(prefers-reduced-motion:no-preference){.ticker{animation:flash .5s ease-out}@keyframes flash{from{background:#276350}}}
+

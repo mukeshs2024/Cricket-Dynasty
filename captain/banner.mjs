@@ -1,4 +1,4 @@
-import {games} from './data.mjs'
+import {live} from './data.mjs'
 import {kit} from './kit.mjs'
 const css=document.createElement('style')
 css.textContent=`#five{position:relative;border:1px solid #37527c;border-radius:18px;overflow:hidden;margin-bottom:18px;background:linear-gradient(95deg,#0b1d3d 32%,#082043b8 74%,#010d23d1),url(/captain/stadium.jpg) center 66%/cover}
@@ -18,10 +18,15 @@ css.textContent=`#five{position:relative;border:1px solid #37527c;border-radius:
 @media(max-width:680px){#five a{padding:14px 12px 11px;display:block}#five .strip{position:absolute;right:4%;top:23%}#five b{display:inline-block;padding:8px 15px;font-size:13px;margin-top:10px}#five span{font-size:11px}#five small{font-size:10px}#five .kit{width:16vw}#five .ctrl{bottom:8px}#five strong{font-size:7vw}}
 `
 document.head.append(css)
-let active,idx=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+let games=live(),active,idx=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+ if(!games.length){
+ active.querySelector('a').href='/play?practice=1'
+ active.querySelector('a').innerHTML='<div><small>CAPTAIN FIVE · PRACTICE</small><strong>Raid the <em>rivals</em></strong><span>Draft a rival batter and bowler.</span></div><b>Practice →</b>'
+ return
+ }
  const g=games[idx], [a,b]=g.sides
- active.querySelector('a').href='/play?game='+idx
+ active.querySelector('a').href='/play?game='+g.id
  active.querySelector('a').innerHTML=`<div><small>NEW · CAPTAIN FIVE</small><strong>${a.code} <em>v</em> ${b.code} · ${g.format}</strong><span>Pick your XI. Captain both innings.</span></div><div class="strip">${kit(a)+kit(b)}</div><b>Play 5 overs →</b>`
  active.querySelectorAll('i').forEach((i,j)=>i.classList.toggle('current',j===idx))
  active.querySelector('.ctrl button:last-child').textContent=paused?'▶':'Ⅱ'
@@ -32,8 +37,18 @@ function insert(){
  active=document.createElement('section');active.id='five'
  active.innerHTML='<a></a><div class="ctrl">'+games.map(g=>'<button aria-label="Show '+g.format+'"><i></i></button>').join('')+'<button aria-label="Pause or resume fixtures"></button></div>'
  active.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===games.length)paused=!paused;else{idx=i;paused=true}draw()})
- hero.before(active);draw()
+ active.querySelector('.ctrl').hidden=games.length<2;if(games.length<2)active.querySelector('.ctrl').style.display='none';hero.before(active);draw()
 }
 insert()
 new MutationObserver(insert).observe(document.body,{subtree:true,childList:true})
-setInterval(()=>{if(!paused&&active?.isConnected&&!document.hidden&&!active.matches(':hover,:focus-within')){idx=(idx+1)%games.length;draw()}},6000)
+setInterval(()=>{if(games.length>1&&!paused&&active?.isConnected&&!document.hidden&&!active.matches(':hover,:focus-within')){idx=(idx+1)%games.length;draw()}},6000)
+
+function refresh(){
+ const now=live()
+ if(now.length!==games.length||now.some((g,i)=>g!==games[i])){
+ games=now;idx=0;active?.remove();insert()
+ }
+}
+setInterval(refresh,15000)
+document.addEventListener('visibilitychange',refresh)
+
