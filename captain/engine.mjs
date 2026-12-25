@@ -117,12 +117,22 @@ function ready(m){
   s.field=s.n>=18?'Deep':s.n===0?'Attack':'Ring'
   s.line=ps[i].spin?'Change-up':s.n>=18?'Yorker':'Length'
  }
+ s.read=''
+ if(s.n>=3&&s.n%3===0){
+  const recent=s.log.slice(-3)
+  if(recent.every(e=>e.plan===recent[0].plan)){
+   const plan=recent[0].plan
+   s.field=['Ring','Attack','Deep'][plan]
+   s.line=['Length','Change-up','Yorker'][plan]
+   s.read=['Ring closes on singles. Try the gap.','Catchers come in. A boundary is on.','Rope protected. Singles are open.'][plan]
+  }
+ }
  m.phase='play'
 }
 // Outcome weights for W, dot, 1, 2, 3, 4 and 6. All deliveries are legal.
 export function resolve(m,shot,rng){
  const s=m.innings.at(-1),g=games[m.index],p=m.teams[s.side][s.bat[0]],q=m.teams[1-s.side][s.bowler]
- const diff=(p.bat-bowling(q,g))/100
+ const diff=(p.bat-bowling(q,g)+(s.predictable?12:0))/100
  const a=[[3,24,51,15,1,5,1],[6,29,25,14,1,21,4],[15,39,10,4,0,10,22]][shot]
  const f=s.field,l=s.line
  a[0]*=(1-diff*.8)*(f==='Attack'?1.52:f==='Deep'?.84:1)*(l==='Change-up'&&shot===2?1.35:1)
@@ -147,6 +157,8 @@ export function play(m,shot,field,line,rng=Math.random){
  for(let i=0;i<count;i++){
   const pressure=s.target?(s.target-s.runs)/(30-s.n):1.6
   const plan=s.side===m.me?shots.indexOf(shot):pressure>2.1||s.n>=24&&pressure>1.4?2:pressure<1.2||s.field==='Deep'&&pressure<1.5?0:1
+  const predictable=s.side!==m.me&&s.log.length>=3&&s.log.slice(-3).every(e=>e.field===s.field&&e.line===s.line)
+  s.predictable=predictable
   const r=resolve(m,plan,rng),e={striker:s.bat[0],bowler:s.bowler,r,plan,field:s.field,line:s.line}
   s.log.push(e);events.push(e);s.n++
   if(r==='W'){s.w++;s.bat.shift()}
@@ -181,5 +193,6 @@ export function verdict(m){
  const n=chasing?10-b.w:a.runs-b.runs
  return (won?'You won':'You lost')+' by '+n+(chasing?' wicket':' run')+(n===1?'':'s')
 }
+
 
 

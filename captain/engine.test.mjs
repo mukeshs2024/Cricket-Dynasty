@@ -110,3 +110,14 @@ test('two most expensive rival specialists fit each fixture and never play twice
  if(bats.length>1)assert.match(check([...bats.slice(0,2),...xi.filter(p=>!p.rival)]),/Only one/)
  }
 })
+
+test('field adapts to boundary shots and a plan change removes the read',()=>{
+ const m=start();play(m,'Big hit',null,null,()=>.95)
+ assert.equal(m.innings[0].field,'Deep')
+ const b=start(false),s=b.innings[0]
+ assign(b,b.teams[0].findIndex(p=>p.bowl),'Ring','Length')
+ play(b,null,'Ring','Length',()=>.4);play(b,null,'Ring','Length',()=>.4)
+ assert.equal(s.predictable,true)
+ assign(b,b.teams[0].findIndex((p,i)=>p.bowl&&eligible(s,i)),'Attack','Length')
+ play(b,null,'Attack','Length',()=>.4);assert.equal(s.predictable,false)
+})

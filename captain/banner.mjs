@@ -37,7 +37,11 @@ function insert(){
  active=document.createElement('section');active.id='five'
  active.innerHTML='<a></a><div class="ctrl">'+games.map(g=>'<button aria-label="Show '+g.format+'"><i></i></button>').join('')+'<button aria-label="Pause or resume fixtures"></button></div>'
  active.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===games.length)paused=!paused;else{idx=i;paused=true}draw()})
- active.querySelector('.ctrl').hidden=games.length<2;if(games.length<2)active.querySelector('.ctrl').style.display='none';hero.before(active);draw()
+ active.querySelector('.ctrl').hidden=games.length<2;if(games.length<2)active.querySelector('.ctrl').style.display='none';const links=document.createElement('div')
+ links.style.cssText='display:flex;justify-content:space-between;margin:0 0 14px;font:bold 14px inter'
+ links.innerHTML='<a style="color:#c0fc38" href="/play?rush='+((Math.imul(Math.floor((Date.now()+19800000)/86400000),2654435761)>>>0))+'">Daily Draft Rush →</a><a style="color:white" href="/play?feedback=1">Feedback</a>'
+ document.getElementById('fiveLinks')?.remove();links.id='fiveLinks'
+ hero.before(active,links);draw()
 }
 insert()
 new MutationObserver(insert).observe(document.body,{subtree:true,childList:true})
@@ -51,4 +55,5 @@ function refresh(){
 }
 setInterval(refresh,15000)
 document.addEventListener('visibilitychange',refresh)
+
 

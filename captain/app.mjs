@@ -1,3 +1,5 @@
+import * as rush from './rush-ui.mjs'
+import {feedback} from './feedback.mjs'
 import {games,live,practice} from './data.mjs'
 import {kit} from './kit.mjs'
 import lineups from './lineups.mjs'
@@ -30,7 +32,7 @@ function teams(){
  const g=training?practice():list.find(f=>f===game())||list[0]
  index=games.indexOf(g)
  const resume=saved&&saved.phase!=='done'&&games[saved.index]?.id===saved.fixture
- const intro=`<div class="hero">${head('Solo  /  5 overs per side','Captain <em>Five.</em>')}<p>100 credits. Two rival picks.<br>Turn their best players against them.</p></div>
+ const intro=rush.entry()+`<div class="hero">${head('Solo  /  5 overs per side','Captain <em>Five.</em>')}<p>100 credits. Two rival picks.<br>Turn their best players against them.</p></div>
  ${resume?btn('resume','Resume your match · '+games[saved.index].sides[saved.me].name+' →','resume'):''}`
  if(!g)return intro+`<section class="panel">${head('Match centre','No active fixtures')}<p>Only scheduled playing windows appear here. The list refreshes automatically.</p>${btn('practice','Play a practice match →','go')}</section>`
  return intro+tag(training?'Practice only · simulated':"Scheduled playing window · IST")+
@@ -105,7 +107,8 @@ const placements=[
  [[18,22],[50,9],[78,22],[91,51],[13,60],[32,86],[73,83],[30,42],[63,62]]]
 function plan(s){
  const i=fields.indexOf(field)
- return `<div class="plan"><svg aria-label="${field} field" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0b5344" stroke="#79be90"/><circle cx="50" cy="50" r="29" fill="#116451" stroke="#b0efc1" stroke-dasharray="2 3"/><path fill="#eac997" d="M46 36h8v28h-8z"/><circle cx="50" cy="32" r="2.5" fill="#fff"/><circle cx="50" cy="65" r="2.5" fill="#fff"/>${placements[i].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#c0fc38" stroke="#063c34"/>`).join('')}</svg>
+ const repeated=s.log.length>=3&&s.log.slice(-3).every(e=>e.field===field&&e.line===line)
+ return `${repeated?'<p class="read">They’ve read the plan. Change field or line to deny their +12 batting boost.</p>':''}<div class="plan"><svg aria-label="${field} field" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0b5344" stroke="#79be90"/><circle cx="50" cy="50" r="29" fill="#116451" stroke="#b0efc1" stroke-dasharray="2 3"/><path fill="#eac997" d="M46 36h8v28h-8z"/><circle cx="50" cy="32" r="2.5" fill="#fff"/><circle cx="50" cy="65" r="2.5" fill="#fff"/>${placements[i].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#c0fc38" stroke="#063c34"/>`).join('')}</svg>
  <div>${tag('Field placement')}<div class="tabs small">${fields.map(f=>btn('field:'+f,f,field===f?'sel':'')).join('')}</div>
  <p>${['Hunt wickets. More boundary gaps.','Squeeze singles and force dots.','Guard the rope. Concede singles.'][i]}</p></div></div>
  ${tag('Bowling plan')}<div class="tabs">${lines.map(l=>btn('line:'+l,l,l===line?'sel':'')).join('')}</div>
@@ -123,6 +126,7 @@ function atCrease(s){
  return row((j?'':'<em>◆ </em>')+bat[i].name,'<b>'+balls.reduce((n,e)=>n+(+e.r||0),0)+' ('+balls.length+')</b>')
  }).join('')}<hr>${row(bowler.name,tag(bowler.role+' · '+bowler.bowl))}</section>
  ${mine?`<p>${s.field} field · ${s.line} · ${game().pitch}</p>
+ ${s.read?'<p class="read">'+s.read+'</p>':''}
  <h2>Play ${block(s)} ball${block(s)===1?'':'s'}</h2>
  <div class="shots">${shots.map((a,i)=>btn('shot:'+a,`<strong>${a}</strong><span>${['Low risk','Balanced','High risk'][i]}</span>`)).join('')}</div>`:
  plan(s)+'<div class="dock">'+btn('deliver','Bowl next '+block(s)+' balls →','go')+'</div>'}`
@@ -139,13 +143,13 @@ function report(){
 function match(){
  if(!m.innings.length)return coin()
  const s=current(),last3=s.log.slice(s.n-(s.recent||0))
- if(m.phase==='done')return `${matchHeader()}<section class="panel center">${head('Full time',verdict(m))}<p>${m.innings.map(x=>side(x.side).code+' '+x.runs+'/'+x.w+' ('+over(x.n)+')').join(' · ')}</p><div class="actions">${btn('again','Rematch','go')+btn('reset','Fixtures','alt')}</div></section>${report()}`
+ if(m.phase==='done')return `${matchHeader()}<section class="panel center">${head('Full time',verdict(m))}<p>${m.innings.map(x=>side(x.side).code+' '+x.runs+'/'+x.w+' ('+over(x.n)+')').join(' · ')}</p><div class="actions">${btn('again','Rematch','go')+btn('redraft','Change XI','alt')}</div><div class="actions">${btn('reset','Fixtures','link')+btn('mix','Draft Rush','link')+btn('feedback','Rate match','link')}</div></section>${report()}`
  if(m.phase==='break')return scorebar(s)+`<section class="panel">${head('Innings break','Target '+(s.runs+1))}<p>${side(1-s.side).name} need ${s.runs+1} from 30 balls.</p>${btn('second',s.side===me?'Set the field →':'Pick openers →','go')}</section>`
  return scorebar(s)+(last3.length?`<div class="ticker" role="status">${last(m.teams[1-s.side][last3[0].bowler])} → ${last3.map(e=>last(m.teams[s.side][e.striker])+' '+(e.r==='W'?'OUT':e.r)).join(' · ')}</div>`:'')+
  (m.phase==='bowl'?bowlers(s):m.phase==='play'?atCrease(s):batters(s))
 }
 function draw(scroll=true){
- root.innerHTML=page==='teams'?teams():page==='draft'?draft():match()
+ root.innerHTML=page==='rush'?rush.screen():page==='teams'?teams():page==='draft'?draft():match()
  if(scroll)scrollTo(0,0)
 }
 function proceed(){
@@ -156,7 +160,18 @@ document.addEventListener('click',e=>{
  const [a,x]=el.dataset.a.split(':'),i=Number(x)
  let scroll=true,events
  switch(a){
- case 'help':return modal(head('Rules','Captain Five')+`<p>Pick 11 within 100 credits, including a keeper, six batting options and five bowling options. All-rounders count for both. The computer selects the highest rated valid XI without a budget limit.</p><p>All formats use 30 legal balls per side. No extras. A tie stands. Every batter can bat once. Each bowler can bowl two non-consecutive overs.</p><p>One shot choice lasts to the next three-ball boundary or wicket. Odd runs and over changes swap strike. Each half-over you can move the field and switch bowling plans. Decisions shift probabilities. Every ball is simulated independently.</p><p>BAT and BWL are game ratings with selected historical bonuses. These are simulated matches. New games replace the saved match on this device.</p>`)
+ case 'feedback':return feedback(modal,page)
+ case 'close':dialog.close();return
+ case 'daily':case 'mix':case 'rushPick':case 'scan':case 'retry':
+ page='rush';rush.act(a,i);break
+ case 'sendRush':{
+ const url=rush.challenge()
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>notify('Challenge link copied'),()=>modal('<p class="wrap">'+url+'</p>'))
+ else modal('<p class="wrap">'+url+'</p>')
+ return
+ }
+ case 'help':if(page==='rush')return modal(head('Quick play','Draft Rush')+'<p>Pick five players within the credit cap. BAT scores for batters, BWL for bowlers, and their rounded average for the all-rounder. Each switch between teams adds six points. Bowlers and all-rounders who suit the pitch get five extra.</p><p>Scout reveals one round. The daily draft changes at midnight IST. Challenge links carry your score and picks on offer. These are friendly, unranked challenges.</p>')
+ return modal(head('Rules','Captain Five')+`<p>Pick 11 within 100 credits, including a keeper, six batting options and five bowling options. All-rounders count for both. The computer selects the highest rated valid XI without a budget limit.</p><p>All formats use 30 legal balls per side. No extras. A tie stands. Every batter can bat once. Each bowler can bowl two non-consecutive overs.</p><p>One shot choice lasts to the next three-ball boundary or wicket. Odd runs and over changes swap strike. Each half-over you can move the field and switch bowling plans. Decisions shift probabilities. Every ball is simulated independently.</p><p>BAT and BWL are game ratings with selected historical bonuses. These are simulated matches. New games replace the saved match on this device.</p>`)
  case 'practice':training=true;break
  case 'reset':training=false;page='teams';m=null;break
  case 'resume':m=JSON.parse(JSON.stringify(saved));index=m.index;me=m.me;ids=m.teams[me].map(p=>p.id);page='match';pick=null;field=current()?.field||'Ring';line=current()?.line||'Length';break
@@ -188,6 +203,7 @@ document.addEventListener('click',e=>{
  try{ids=best(game(),me,100,keep).map(p=>p.id)}catch{return notify('Try a lower-cost rival combination')}
  filter='Picked';break
  }
+ case 'redraft':page='draft';m=null;filter='Picked';break
  case 'confirm':case 'again':
  if(saved&&saved.phase!=='done')return modal('<h2>Replace saved match?</h2><p>Your current match will be replaced.</p>'+btn('replace','Start new match','go'))
  return proceed()
@@ -211,9 +227,16 @@ document.addEventListener('click',e=>{
  if(page==='match')save()
  draw(scroll)
 })
+const seed=params.get('rush'),beat=Number(params.get('beat'))
+if(seed!==null&&/^\d{1,10}$/.test(seed)&&+seed<=4294967295){
+ page='rush';rush.start(+seed,Number.isInteger(beat)&&beat>0&&beat<=600?beat:0)
+}
+if(params.has('feedback'))feedback(modal,page)
 draw()
 
 function refresh(){if(page==='teams'&&!dialog.open)draw(false)}
 setInterval(refresh,30000)
 document.addEventListener('visibilitychange',refresh)
+
+
 

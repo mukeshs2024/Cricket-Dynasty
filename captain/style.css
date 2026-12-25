@@ -91,3 +91,33 @@ dialog form{float:right;position:sticky;top:0}dialog form button{background:#243
 .ticker{border-left:3px solid var(--lime);padding:10px 5px;background:#12213c;color:white;margin:9px 0}
 @media(prefers-reduced-motion:no-preference){.ticker{animation:flash .5s ease-out}@keyframes flash{from{background:#276350}}}
 
+
+.rushEntry{background:radial-gradient(ellipse at 100% 0,#17476699,transparent 70%),linear-gradient(105deg,#092236 35%,#092236b8),url(stadium.jpg) center/cover;border:1px solid #34798b;border-radius:19px;padding:18px;margin-bottom:16px}
+.rushEntry h2{font-size:46px;margin:9px 0}
+.rushEntry p{margin:5px 0 12px;color:#dfedf7}
+.rushEntry .actions{margin:6px 0 0}
+.rushEntry .link{padding:4px;min-height:34px}
+.relay{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.relay div{background:#061321b8;border:1px solid #3b5564;padding:5px 1px;border-radius:12px;display:grid;place-items:center;min-height:67px;color:#a1b9da;font-weight:bold}
+.relay div.here{border-color:var(--lime);color:var(--lime)}
+.relay .kit{width:37px}
+.relay span{font-size:12px}
+.rr{display:flex;align-items:center;width:100%;text-align:left;padding:12px 9px;gap:11px}
+button.rr{border-color:#345475;margin:8px 0;background:linear-gradient(94deg,#193657,#0d192d)}
+.rr .kit{width:46px;flex:none}
+.rr span{flex:1;font-weight:bold;overflow-wrap:anywhere}
+.rr b{color:var(--lime);text-align:right}
+.rr small{display:block;font-size:11px;margin-top:5px;color:#ccdcf6}
+details summary,.read{color:var(--lime);cursor:pointer;padding:10px 0}
+.wrap{overflow-wrap:anywhere}
+#review{float:none;position:static}
+#review label{display:block;flex:1}
+#review .actions label{position:relative}
+#review input{position:absolute;opacity:0}
+#review span{display:block;text-align:center;padding:14px 0;border:1px solid #628293;border-radius:10px;cursor:pointer}
+#review input:checked+span{background:var(--lime);color:#081223}
+#review input:focus-visible+span{outline:2px solid white}
+#review select,#review textarea{display:block;width:100%;font:16px inter;background:#081422;color:white;padding:10px;border:1px solid #4a607c;border-radius:10px;margin:6px 0 12px}
+#review a{color:#bad9ff;font-size:13px}
+@media(max-width:440px){nav{gap:5px}nav button{padding:6px;font-size:12px}nav a{font-size:18px}.rr .kit{width:36px}.rushEntry{padding:13px}.rushEntry .actions button{font-size:12px}}
+
