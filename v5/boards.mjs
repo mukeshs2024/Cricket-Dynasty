@@ -1,8 +1,8 @@
-// Role tags describe game assignments. Runs and wickets only exist on scorecard boards.
+// Role tags describe game assignments.
 function squad(team, list){
   return list.split('|').map((row,i)=>{
-    const [name,role,r,w]=row.split(':')
-    return {id:team*50+i,team,name,role,...(r==null?{}:{runs:+r,wickets:+w})}
+    const [name,role]=row.split(':')
+    return {id:team*50+i,team,name,role}
   })
 }
 export const boards=[
@@ -22,9 +22,10 @@ export const boards=[
    ]},
   {id:'final23',league:'World Cup Final',label:'ODI • Flashback',format:'ODI',venue:'Ahmedabad',start:'2023-11-19T08:30:00Z',
    teams:['India','Australia'],codes:['IND','AUS'],colors:['#5daaff','#ffca43'],archive:true,
-   note:'Both playing XIs • Final scorecard',source:'https://www.bcci.tv/matches/092337b2-25ac-47b5-b4b7-d40447f16c4a/india-vs-australia/scorecard',
+   questions:[['Who captained the Indian XI in this final?', 'Rohit Sharma'],['Who kept wicket for Australia in this XI?', 'Josh Inglis']],
+   note:'Both playing XIs • 19 Nov 2023',source:'https://www.bcci.tv/matches/092337b2-25ac-47b5-b4b7-d40447f16c4a/india-vs-australia/scorecard',
    players:[
-    ...squad(0,'Rohit Sharma:BAT:47:0|Shubman Gill:BAT:4:0|Virat Kohli:BAT:54:0|Shreyas Iyer:BAT:4:0|KL Rahul:WK:66:0|Ravindra Jadeja:AR-S:9:0|Suryakumar Yadav:BAT:18:0|Mohammed Shami:PACE:6:1|Jasprit Bumrah:PACE:1:2|Kuldeep Yadav:SPIN:10:0|Mohammed Siraj:PACE:9:1'),
-    ...squad(1,'David Warner:BAT:7:0|Travis Head:BAT:137:0|Mitchell Marsh:AR-P:15:0|Steve Smith:BAT:4:0|Marnus Labuschagne:BAT:58:0|Glenn Maxwell:AR-S:2:1|Josh Inglis:WK:0:0|Mitchell Starc:PACE:0:3|Pat Cummins:PACE:0:2|Adam Zampa:SPIN:0:1|Josh Hazlewood:PACE:0:2')
+    ...squad(0,'Rohit Sharma:BAT|Shubman Gill:BAT|Virat Kohli:BAT|Shreyas Iyer:BAT|KL Rahul:WK|Ravindra Jadeja:AR-S|Suryakumar Yadav:BAT|Mohammed Shami:PACE|Jasprit Bumrah:PACE|Kuldeep Yadav:SPIN|Mohammed Siraj:PACE'),
+    ...squad(1,'David Warner:BAT|Travis Head:BAT|Mitchell Marsh:AR-P|Steve Smith:BAT|Marnus Labuschagne:BAT|Glenn Maxwell:AR-S|Josh Inglis:WK|Mitchell Starc:PACE|Pat Cummins:PACE|Adam Zampa:SPIN|Josh Hazlewood:PACE')
    ]}
 ]

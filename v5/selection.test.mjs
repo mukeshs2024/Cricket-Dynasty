@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calendar,playable,featured} from './calendar.mjs'
+import {calendar,playable,featured,matchDayBoards,startDay,endDay} from './calendar.mjs'
 import {boards} from './boards.mjs'
-import {dayNumber,rules,score,valid,invite,readInvite,breakdown,swaps} from './game.mjs'
-import {fixtures,parseFixture} from '../api/matches.mjs'
+import {dayNumber,rules,score,valid,invite,readInvite,breakdown,swaps,review} from './game.mjs'
+import {readFileSync} from 'node:fs'
 test('IST rollover, calendar and fixture IDs',()=>{
  const d=Date.parse('2026-12-25T18:30Z')
  assert.equal(dayNumber(d-1)+1,dayNumber(d))
@@ -23,11 +23,9 @@ test('all playable squads have roles, questions, and legal seeded teams for 33 d
    const g=rules(b,d)
    assert.ok(valid(g,g.house),b.id)
    assert.ok(valid(g,{ids:g.base,c:g.base[0]}))
-   if(!g.cards){
-    assert.ok(g.question&&g.answer,b.id)
-    assert.ok(b.players.some(p=>p.name===g.answer),b.id)
-    assert.ok(score(g,g.house).total<=100)
-   }
+   assert.ok(g.question&&g.answer,b.id)
+   assert.ok(b.players.some(p=>p.name===g.answer),b.id)
+   assert.ok(score(g,g.house).total<=100)
   }
  }
 })
@@ -47,39 +45,43 @@ test('cross-day challenges replay only valid picks and recompute scores',()=>{
  assert.equal(swaps(game,changed.ids),4)
  assert.ok(!valid(game,changed))
 })
-test('scorecard uses runs, wickets and captain with exact difference contributions',()=>{
- const g=rules(boards[2],20812,'open')
- const team={ids:[0,1,2,3,4,5,51,57,58,59,60],c:51}
- assert.ok(valid(g,team))
- assert.equal(score(g,team).total,47+4+54+4+66+9+274+60+40+20+40)
- const r=breakdown(g,team,g.house)
- assert.equal(r.rows.reduce((t,x)=>t+x.delta,0),r.a-r.b)
+test('every fixture uses squad choices and the captain clue alone',()=>{
+ for(const b of playable){
+  assert.ok(b.players.every(p=>Object.keys(p).sort().join(',')==='id,name,role,team'))
+  const g=rules(b,20812,'open')
+  const t={ids:g.base,c:g.base[0]}
+  const out=score(g,t)
+  assert.deepEqual(out.rows.map(r=>r.label),['Pace','Spin','Batters','All-rounders','Captain'])
+  const r=breakdown(g,t,g.house)
+  assert.equal(r.rows.reduce((t,x)=>t+x.delta,0),r.a-r.b)
+  assert.ok(r.a>=0&&r.a<=100)
+ }
 })
-test('provider requires two full lineups and separates multiple innings',async()=>{
- const f={id:100,localteam:{id:1,name:'A'},visitorteam:{id:2,name:'B'},status:'2nd Innings',starting_at:'2026-12-26T07:05Z',
-  lineup:Array.from({length:22},(_,i)=>({id:i+1,fullname:'Player '+i,lineup:{team_id:1+Math.floor(i/11),wicketkeeper:i%11===0},position:{name:i%11<6?'Batsman':'Bowler'}})),
-  batting:[{player_id:1,score:19},{player_id:1,score:2}],bowling:[{player_id:1,wickets:3}],runs:[{team_id:1,score:80,wickets:2,overs:11}]}
- assert.equal(parseFixture({...f,lineup:[]}).ready,false)
- assert.equal(parseFixture({...f,batting:[]}).ready,false)
- const actual=parseFixture(f)
- assert.ok(actual.ready&&actual.live)
- assert.equal(actual.players[0].runs,21)
- assert.equal(actual.players[0].wickets,3)
- assert.ok(rules(actual,20812).cards)
- assert.equal((await fixtures(null)).state,'curated')
- const res=await fixtures('test-only',async url=>{
-  assert.ok(url.searchParams.has('filter[starts_between]'))
-  return {ok:true,json:async()=>({data:[f]})}
- },Date.parse(f.starting_at))
- assert.deepEqual(res.matches,[actual])
- assert.ok(!JSON.stringify(res).includes('test-only'))
- await assert.rejects(()=>fixtures('x',async()=>({ok:false})))
-})
-import {review} from './game.mjs'
-test('one-change review finds an actual improvement and never edits the saved side',()=>{
+test('captain decision worth 20 immediately, including historical squads',()=>{
  const g=rules(boards[2],20812,'open')
- const team={ids:[0,1,2,3,4,5,51,57,58,59,60],c:1}
+ const team={ids:[0,1,2,3,4,5,56,57,58,59,60],c:1}
+ const correct=g.board.players.find(p=>p.name===g.answer)
  const copy=structuredClone(team)
- assert.equal(review(g,team).gain,133)
+ assert.ok(valid(g,team))
+ assert.equal(score(g,{...team,c:correct.id}).total-score(g,team).total,20)
+ assert.ok(review(g,team).gain>=20)
  assert.deepEqual(team,copy)
+})
+test('fixtures use only their own squad and stay available across scheduled Test days',()=>{
+ const testMatch=calendar.find(b=>b.id==='mcg26')
+ assert.equal(endDay(testMatch),startDay(testMatch)+4)
+ assert.ok(matchDayBoards(endDay(testMatch)).includes(testMatch))
+ assert.ok(!matchDayBoards(endDay(testMatch)+1).includes(testMatch))
+ for(const b of matchDayBoards(20812)){
+   assert.ok(b.players.length>0)
+   assert.ok(b.teams.length===2)
+   const g=rules(b,startDay(b),'open')
+   assert.ok(!valid(g,{ids:[-1,...g.base.slice(1)],c:g.base[1]}))
+ }
+})
+test('V5 boots and resolves invitations with no network feed',()=>{
+ for(const file of ['app.mjs','game.mjs','calendar.mjs','preview.html']){
+  const s=readFileSync(new URL(file,import.meta.url),'utf8')
+  assert.doesNotMatch(s,/fetch\s*\(|XMLHttpRequest|sportmonks|\/api\/matches|live scores|scorecard challenge/i)
+ }
 })

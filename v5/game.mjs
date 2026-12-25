@@ -1,5 +1,4 @@
 export const dayNumber=(now=Date.now())=>Math.floor((now+19800000)/86400000)
-export function daily(boards,d){return boards[(d+2)%boards.length]}
 export function seed(s){
   let x=17
   for(const c of s) x=(Math.imul(31,x)+c.charCodeAt(0))>>>0
@@ -26,7 +25,7 @@ export function rules(board,day,mode='three'){
   const k=seed(board.id+'-'+day)
   const data=(board.questions||clues[board.id])?.filter(([,name])=>board.players.some(p=>p.name===name))
   const [question,answer]=data?.[(Math.floor(day/3)+3)%data.length]||[]
-  const cards=board.archive||!!board.provider
+  if(!answer)throw Error('Missing squad clue')
   const kind=(Math.floor(day/3)+seed(board.id))%3
   const [title,pace,spin,bat,ar]=[
     ['Green seamer',4,1,3,2],['Turning track',2,2,3,3],['Batting paradise',2,1,4,3]
@@ -44,12 +43,12 @@ export function rules(board,day,mode='three'){
     const ids=mix.slice(0,11).map(p=>p.id)
     if(!reason(board,ids)){
       base=ids
-      if(cards||(!mix.slice(0,11).some(p=>p.name===answer)&&tactical(board,ids,goals).total<=64))break
+      if(!mix.slice(0,11).some(p=>p.name===answer)&&tactical(board,ids,goals).total<=64)break
     }
   }
   if(!base)throw Error('Balanced XI unavailable')
-  const puzzle={board,day,mode,base,goals,answer,question,title,cards}
-  // The house plays with the same restrictions. Try legal changes without peeking at match figures.
+  const puzzle={board,day,mode,base,goals,answer,question,title}
+  // The house plays with the same restrictions.
   house={ids:base,c:base[0]}
   for(let t=0;t<18;t++){
     const ids=base.slice()
@@ -59,7 +58,6 @@ export function rules(board,day,mode='three'){
     }
     const candidate={ids,c:ids[random(11)]}
     if(reason(board,ids))continue
-    if(cards){house=candidate;break}
     if(score(puzzle,candidate).total>score(puzzle,house).total)house=candidate
   }
   return {...puzzle,house}
@@ -86,25 +84,20 @@ export function tactical(b,ids,goals){
   return {rows,total:rows.reduce((s,r)=>s+r.pts,0)}
 }
 export function score(g,t){
-  const picks=g.board.players.filter(p=>t.ids.includes(p.id))
-  const cap=picks.find(p=>p.id===t.c)
-  if(!g.cards){
-    const {rows,total}=tactical(g.board,t.ids,g.goals)
-    const bonus=cap?.name===g.answer?20:0
-    return {total:total+bonus,rows:[...rows,{label:'Captain',pts:bonus}]}
-  }
-  const rows=picks.map(p=>({label:p.name,pts:(p.runs+20*p.wickets)*(p.id===t.c?2:1),id:p.id}))
-  return {rows,total:rows.reduce((s,r)=>s+r.pts,0)}
+  const cap=g.board.players.find(p=>p.id===t.c&&t.ids.includes(p.id))
+  const {rows,total}=tactical(g.board,t.ids,g.goals)
+  const bonus=cap?.name===g.answer?20:0
+  return {total:total+bonus,rows:[...rows,{label:'Captain',pts:bonus}]}
 }
 export function breakdown(g,you,rival){
   const a=score(g,you),b=score(g,rival)
-  const keys=[...new Set([...a.rows,...b.rows].map(r=>r.id??r.label))]
-  const rows=keys.map(key=>{
-    const x=a.rows.find(r=>(r.id??r.label)===key),y=b.rows.find(r=>(r.id??r.label)===key)
-    return {label:(x||y).label,you:x?.pts||0,rival:y?.pts||0,delta:(x?.pts||0)-(y?.pts||0)}
+  const rows=a.rows.map(({label,pts},i)=>{
+    const other=b.rows[i].pts
+    return {label,you:pts,rival:other,delta:pts-other}
   }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))
   return {a:a.total,b:b.total,rows}
 }
+
 export function invite(g,team,reply){
   if(!valid(g,team)||(reply&&!valid(g,reply)))throw Error('Invalid XI')
   const pick=t=>[t.c,...t.ids]

@@ -1,3 +1,4 @@
+import {dayNumber} from './game.mjs'
 import {boards} from './boards.mjs'
 import updates from './updates.json' with {type:'json'}
 export const bigbash='https://www.bigbash.com.au/matches'
@@ -109,7 +110,18 @@ function apply(f){
 }
 export const calendar=fixtures.map(apply).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
 export const playable=[...calendar.filter(f=>f.players.length),flashback]
+export const startDay=b=>dayNumber(Date.parse(b.start))
+export const endDay=b=>startDay(b)+(b.format==='Test'?4:0)
+export function matchDayBoards(day){
+ const current=playable.filter(f=>!f.archive&&startDay(f)<=day&&endDay(f)>=day)
+ const upcoming=playable.filter(f=>!f.archive&&startDay(f)>day)
+ return [...current,...upcoming]
+}
 export function featured(day){
- const today=calendar.filter(f=>f.players.length&&Math.floor((Date.parse(f.start)+19800000)/86400000)===day)
- return today.find(f=>f.format==='BBL'||f.id==='bbl13')||today[0]||(day===20812?boards[0]:playable[day%playable.length])
+ const next=matchDayBoards(day)
+ if(!next.length)return playable[day%playable.length]
+ const nearest=next.filter(f=>startDay(f)===day)
+ if(!nearest.length&&startDay(next[0])<day)return next[0]
+ const choices=nearest.length?nearest:next.filter(f=>startDay(f)===startDay(next[0]))
+ return choices.find(f=>f.id==='bbl13')||choices.find(f=>f.id.startsWith('bbl'))||choices[0]
 }
